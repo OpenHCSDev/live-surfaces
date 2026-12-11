@@ -9,6 +9,8 @@ import rich.repr
 from rich.style import Style
 from rich.text import Span, Text
 
+from live_surfaces.changes import SurfaceDamage
+
 
 @rich.repr.auto
 @dataclass(frozen=True, slots=True)
@@ -117,18 +119,12 @@ class TerminalRepaint(ABC):
         """The scrollback's and the alternate buffer's bands, in that order."""
 
 
-class BufferDamage(ABC):
+class BufferDamage(SurfaceDamage[BufferRepaint], declared_name=None):
     """What writes changed in one buffer: all of it, or some of its folded lines."""
 
     @abstractmethod
     def record(self, line_numbers: Iterable[int]) -> None:
         """Add changed folded lines."""
-
-    @abstractmethod
-    def changes_anything(self) -> bool: ...
-
-    @abstractmethod
-    def repaint(self, band: BufferRepaint) -> None: ...
 
     @abstractmethod
     def paired(self, alternate: BufferDamage) -> TerminalDamage:
@@ -180,14 +176,8 @@ class ChangedLines(BufferDamage):
         return BufferDamages(scrollback, self)
 
 
-class TerminalDamage(ABC):
+class TerminalDamage(SurfaceDamage[TerminalRepaint], declared_name=None):
     """What a write changed across a terminal's two buffers."""
-
-    @abstractmethod
-    def changes_anything(self) -> bool: ...
-
-    @abstractmethod
-    def repaint(self, view: TerminalRepaint) -> None: ...
 
 
 class WholeTerminal(TerminalDamage):
