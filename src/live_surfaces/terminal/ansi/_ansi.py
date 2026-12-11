@@ -10,7 +10,9 @@ from itertools import accumulate
 from typing import ClassVar, Literal, NamedTuple
 
 import rich.repr
+from live_surfaces.projection import SurfaceRepaint
 from live_surfaces.surface import SurfaceRow, TextSurface
+from live_surfaces.terminal.projection import TerminalDocumentRepaint
 from live_surfaces.terminal.ansi._ansi_colors import ANSI_COLORS
 from live_surfaces.terminal.ansi._control_codes import CONTROL_CODES
 from live_surfaces.terminal.ansi._keys import CURSOR_KEYS_APPLICATION, TERMINAL_KEY_MAP
@@ -1187,7 +1189,22 @@ class TerminalState(TextSurface):
             local_index = index - main_height
         fold = buffer.folded_lines[local_index]
         original = buffer.lines[fold.line_no]
-        return SurfaceRow(fold.content, original.style, original.updates, fold.updates)
+        cursor_column = (
+            buffer.cursor_offset
+            if self.show_cursor and buffer is self.buffer and buffer.cursor_line == local_index
+            else None
+        )
+        return SurfaceRow(
+            fold.content, original.style, original.updates, fold.updates,
+            fold.line_no, fold.offset, cursor_column,
+        )
+
+    def repaint(self, damage: TerminalDamage, view: SurfaceRepaint) -> None:
+        """Project damage through the same document coordinates that row() exposes."""
+        damage.repaint(TerminalDocumentRepaint(
+            view, self.scrollback_buffer.height,
+            self.alternate_buffer.height if self.alternate_screen else 0,
+        ))
 
     @property
     def buffer(self) -> Buffer:

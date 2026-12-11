@@ -25,6 +25,9 @@ class SurfaceRow:
     padding_style: Style
     line_updates: int
     fold_updates: int
+    line_number: int
+    offset: int
+    cursor_column: int | None
 
 
 class TextSurface(Surface, declared_name=None):
