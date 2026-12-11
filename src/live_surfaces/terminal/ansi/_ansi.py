@@ -10,6 +10,7 @@ from itertools import accumulate
 from typing import ClassVar, Literal, NamedTuple
 
 import rich.repr
+from live_surfaces.input import Utf8TextInput
 from live_surfaces.projection import SurfaceRepaint
 from live_surfaces.surface import SurfaceRow, TextSurface
 from live_surfaces.terminal.projection import TerminalDocumentRepaint
@@ -1076,7 +1077,7 @@ class MouseTracking:
 
 
 @rich.repr.auto
-class TerminalState(TextSurface):
+class TerminalState(Utf8TextInput[TerminalDamage], TextSurface):
     """ANSI buffers, modes and geometry, independent of their frontend."""
 
     DEFAULT_WIDTH: ClassVar[int] = 80
@@ -1167,6 +1168,22 @@ class TerminalState(TextSurface):
     def updates(self) -> int:
         """An integer that advanvces when the state is changed."""
         return self._updates
+
+    @property
+    def screen_row_start(self) -> int:
+        """First document row in the active terminal screen, excluding history."""
+        return self.row_count - min(self.height, self.buffer.height)
+
+    @property
+    def screen_rows(self) -> tuple[SurfaceRow, ...]:
+        """Borrow the active screen rows with their styles and cursor metadata."""
+        return tuple(self.row(index) for index in range(self.screen_row_start, self.row_count))
+
+    @property
+    def screen_cursor(self) -> tuple[int, int]:
+        """Cursor row and column relative to that same active screen."""
+        return (self.row_count - self.buffer.height + self.buffer.cursor_line - self.screen_row_start,
+                self.buffer.cursor_offset)
 
     @property
     def row_count(self) -> int:
