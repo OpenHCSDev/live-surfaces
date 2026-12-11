@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "live-surfaces"
+version = "0.1.0"
+description = "Shared live displays, terminal state, and interactive HUDs"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "Tristan Simas", email = "tristan.simas@mail.mcgill.ca"}]
+dependencies = ["metaclass-registry", "rich"]
+
+[tool.uv.sources]
+metaclass-registry = { git = "https://github.com/OpenHCSDev/metaclass-registry", branch = "main" }
+
+[project.urls]
+Repository = "https://github.com/OpenHCSDev/live-surfaces"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/live_surfaces"]
