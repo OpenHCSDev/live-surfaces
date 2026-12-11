@@ -10,6 +10,7 @@ from itertools import accumulate
 from typing import ClassVar, Literal, NamedTuple
 
 import rich.repr
+from live_surfaces.surface import SurfaceRow, TextSurface
 from live_surfaces.terminal.ansi._ansi_colors import ANSI_COLORS
 from live_surfaces.terminal.ansi._control_codes import CONTROL_CODES
 from live_surfaces.terminal.ansi._keys import CURSOR_KEYS_APPLICATION, TERMINAL_KEY_MAP
@@ -1073,7 +1074,7 @@ class MouseTracking:
 
 
 @rich.repr.auto
-class TerminalState:
+class TerminalState(TextSurface):
     """ANSI buffers, modes and geometry, independent of their frontend."""
 
     DEFAULT_WIDTH: ClassVar[int] = 80
@@ -1164,6 +1165,29 @@ class TerminalState:
     def updates(self) -> int:
         """An integer that advanvces when the state is changed."""
         return self._updates
+
+    @property
+    def row_count(self) -> int:
+        """The shared document contains main history once, plus the active alternate band."""
+        return (
+            self.scrollback_buffer.height
+            + self.alternate_screen * self.alternate_buffer.height
+        )
+
+    def row(self, index: int) -> SurfaceRow:
+        """Read one folded row while retaining its original spans and padding style."""
+        if index < 0 or index >= self.row_count:
+            raise IndexError(index)
+        main_height = self.scrollback_buffer.height
+        if index < main_height:
+            buffer = self.scrollback_buffer
+            local_index = index
+        else:
+            buffer = self.alternate_buffer
+            local_index = index - main_height
+        fold = buffer.folded_lines[local_index]
+        original = buffer.lines[fold.line_no]
+        return SurfaceRow(fold.content, original.style, original.updates, fold.updates)
 
     @property
     def buffer(self) -> Buffer:
