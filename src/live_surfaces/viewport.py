@@ -11,6 +11,9 @@ class SurfaceViewport(SurfaceRepaint):
 
     surface: TextSurface
 
+    def retire(self) -> None:
+        """A plain viewport holds no resources; borrowing readers release theirs here."""
+
     @property
     def first_row(self) -> int:
         return 0
